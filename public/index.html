@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071525"><title>PAŞA KARAVAN</title>
+<style>
+:root{color-scheme:dark;--bg:#071525;--panel:#10243a;--muted:#91a8bd;--line:#203a54;--white:#f4f8fc;--cyan:#4bd6d0;--green:#5ee0a0;--amber:#f5c76b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#173c5a 0,var(--bg) 55%);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--white);min-height:100vh;padding:22px 16px 36px}
+main{max-width:680px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin:8px 2px 22px}.brand{font-size:12px;letter-spacing:3px;color:var(--cyan);font-weight:800}.sub{color:var(--muted);font-size:12px;margin-top:5px}.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px currentColor}.dot.ok{background:var(--green)}
+.hero{background:linear-gradient(145deg,#16344e,#0d2034);border:1px solid #2a4963;border-radius:26px;padding:25px 22px 22px;text-align:center;box-shadow:0 18px 55px #0005}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:700}.soc{font-size:clamp(68px,18vw,104px);font-weight:800;letter-spacing:-5px;line-height:1.12;margin:10px 0 3px}.soc small{font-size:30px;letter-spacing:0;color:var(--cyan)}.bar{height:9px;background:#263e53;border-radius:20px;overflow:hidden;margin:18px 3px 10px}.fill{height:100%;width:0;background:linear-gradient(90deg,#36bdbb,#70e7b1);border-radius:20px;transition:width .5s}.hero-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.tile{background:linear-gradient(145deg,#122a42,#0d2033);border:1px solid var(--line);border-radius:19px;padding:18px 17px;min-height:112px}.label{font-size:11px;letter-spacing:1.3px;color:var(--muted);font-weight:700}.value{font-size:clamp(27px,7vw,36px);font-weight:750;margin-top:13px;letter-spacing:-1px}.unit{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:0}.bottom{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;margin:18px 4px 0}.error{color:#ffb6a9}.footnote{text-align:center;color:#71899f;font-size:10px;margin-top:25px}
+@media(max-width:380px){body{padding:16px 12px}.hero{padding:22px 16px}.tile{padding:15px 13px}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">PAŞA KARAVAN</div><div class="sub">Akü takip paneli</div></div><div class="status"><span class="dot" id="dot"></span><span id="status">Bağlanıyor…</span></div></header>
+<section class="hero"><div class="eyebrow">AKÜ DOLULUK ORANI</div><div class="soc"><span id="soc">--</span><small>%</small></div><div class="bar"><div class="fill" id="fill"></div></div><div class="hero-foot"><span>LiFePO₄ · 200 Ah</span><span id="capacity">-- / 200 Ah</span></div></section>
+<section class="grid">
+<div class="tile"><div class="label">AKÜ VOLTAJI</div><div class="value"><span id="voltage">--</span> <span class="unit">V</span></div></div>
+<div class="tile"><div class="label">KALAN KAPASİTE</div><div class="value"><span id="ah">--</span> <span class="unit">Ah</span></div></div>
+<div class="tile"><div class="label">AKÜ AKIMI</div><div class="value"><span id="current">--</span> <span class="unit">A</span></div></div>
+<div class="tile"><div class="label">SON GÜNCELLEME</div><div class="value" style="font-size:22px" id="updated">--</div></div>
+</section>
+<div class="bottom"><span id="detail">Veriler ThingSpeak üzerinden alınır.</span><span>Otomatik yenileme: 30 sn</span></div><div class="footnote">PAŞA KARAVAN · CANLI AKÜ İZLEME</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function showError(msg){$('status').textContent='Bağlantı hatası';$('dot').classList.remove('ok');$('detail').textContent=msg;$('detail').classList.add('error')}
+async function update(){try{const r=await fetch('/.netlify/functions/latest',{cache:'no-store'});if(!r.ok)throw new Error('Sunucu yanıtı: '+r.status);const d=await r.json();if(d.error)throw new Error(d.error);const f=d.feeds||d;const v=Number(f.field1),s=Number(f.field2),a=Number(f.field3),c=Number(f.field4);if(!Number.isFinite(v)||!Number.isFinite(s))throw new Error('ThingSpeak kanalında henüz geçerli veri yok.');$('voltage').textContent=v.toFixed(1);$('soc').textContent=s.toFixed(1);$('ah').textContent=Number.isFinite(a)?a.toFixed(1):'--';$('current').textContent=Number.isFinite(c)?c.toFixed(1):'--';$('capacity').textContent=(Number.isFinite(a)?a.toFixed(1):'--')+' / 200 Ah';$('fill').style.width=Math.max(0,Math.min(100,s))+'%';$('updated').textContent=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});$('status').textContent='Güncel';$('dot').classList.add('ok');$('detail').textContent='ThingSpeak verisi başarıyla alındı.';$('detail').classList.remove('error');}catch(e){showError(e.message)}}
+update();setInterval(update,30000);
+</script></body></html>
