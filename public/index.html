@@ -25,6 +25,25 @@ main{max-width:680px;margin:auto}.top{display:flex;justify-content:space-between
 <script>
 const $=id=>document.getElementById(id);
 function showError(msg){$('status').textContent='Bağlantı hatası';$('dot').classList.remove('ok');$('detail').textContent=msg;$('detail').classList.add('error')}
-async function update(){try{const r=await fetch('/.netlify/functions/latest',{cache:'no-store'});if(!r.ok)throw new Error('Sunucu yanıtı: '+r.status);const d=await r.json();if(d.error)throw new Error(d.error);const f=d.feeds||d;const v=Number(f.field1),s=Number(f.field2),a=Number(f.field3),c=Number(f.field4);if(!Number.isFinite(v)||!Number.isFinite(s))throw new Error('ThingSpeak kanalında henüz geçerli veri yok.');$('voltage').textContent=v.toFixed(1);$('soc').textContent=s.toFixed(1);$('ah').textContent=Number.isFinite(a)?a.toFixed(1):'--';$('current').textContent=Number.isFinite(c)?c.toFixed(1):'--';$('capacity').textContent=(Number.isFinite(a)?a.toFixed(1):'--')+' / 200 Ah';$('fill').style.width=Math.max(0,Math.min(100,s))+'%';$('updated').textContent=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});$('status').textContent='Güncel';$('dot').classList.add('ok');$('detail').textContent='ThingSpeak verisi başarıyla alındı.';$('detail').classList.remove('error');}catch(e){showError(e.message)}}
+const formatReading=value=>Number.isFinite(value)?value.toFixed(1):'--';
+async function update(){
+  try{
+    const response=await fetch('/.netlify/functions/latest',{cache:'no-store'});
+    const feed=await response.json().catch(()=>null);
+    if(!response.ok||!feed)throw new Error(feed?.error||'Sunucu yanıtı: '+response.status);
+    const {field1:voltage,field2:soc,field3:ah,field4:current,created_at:createdAt}=feed;
+    $('voltage').textContent=formatReading(voltage);
+    $('soc').textContent=formatReading(soc);
+    $('ah').textContent=formatReading(ah);
+    $('current').textContent=formatReading(current);
+    $('capacity').textContent=formatReading(ah)+' / 200 Ah';
+    $('fill').style.width=(Number.isFinite(soc)?Math.max(0,Math.min(100,soc)):0)+'%';
+    $('updated').textContent=createdAt?new Date(createdAt).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'--';
+    $('status').textContent='Güncel';
+    $('dot').classList.add('ok');
+    $('detail').textContent='ThingSpeak verisi başarıyla alındı.';
+    $('detail').classList.remove('error');
+  }catch(error){showError(error.message)}
+}
 update();setInterval(update,30000);
 </script></body></html>
